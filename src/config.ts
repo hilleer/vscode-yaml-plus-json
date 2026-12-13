@@ -17,9 +17,20 @@ export enum ConfigId {
   PreserveComments = 'preserveComments',
 }
 
+export enum ConversionDirection {
+  YamlToJson = 'yamlToJson',
+  JsonToYaml = 'jsonToYaml',
+}
+
+/**
+ * Value of an automatic conversion config (e.g. convertOnSave or convertOnRename).
+ * `true` enables both directions, `false` disables it, a direction enables only that direction.
+ */
+export type AutoConvertConfig = boolean | `${ConversionDirection}`;
+
 export type Configs = {
-  [ConfigId.ConvertOnRename]?: boolean;
-  [ConfigId.ConvertOnSave]?: boolean;
+  [ConfigId.ConvertOnRename]?: AutoConvertConfig;
+  [ConfigId.ConvertOnSave]?: AutoConvertConfig;
   [ConfigId.FileExtensionsJson]?: string;
   [ConfigId.FileExtensionsYaml]?: string;
   [ConfigId.KeepOriginalFiles]?: 'ask' | 'always';
@@ -56,6 +67,21 @@ export function getConfig<T = unknown>(configId: ConfigId | `${ConfigId}`): T | 
   }
 
   return config.get<T>(configId);
+}
+
+export function isDirectionEnabled(value: AutoConvertConfig | undefined, direction: ConversionDirection): boolean {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+
+  return value === direction;
+}
+
+export function isAutoConvertEnabled(
+  configId: ConfigId.ConvertOnSave | ConfigId.ConvertOnRename,
+  direction: ConversionDirection,
+): boolean {
+  return isDirectionEnabled(getConfig<AutoConvertConfig>(configId), direction);
 }
 
 /**
