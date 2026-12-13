@@ -1,5 +1,12 @@
 # Change Log
 
+## [1.18.0](https://github.com/hilleer/vscode-yaml-plus-json/compare/v1.17.2...v1.18.0) (2026-12-13)
+
+
+### Features
+
+* allow one-way automatic conversion on save and rename ([#545](https://github.com/hilleer/vscode-yaml-plus-json/issues/545)) ([3599f12](https://github.com/hilleer/vscode-yaml-plus-json/commit/3599f121e82037e8b5a14e6701b18f1e39470338)), closes [#522](https://github.com/hilleer/vscode-yaml-plus-json/issues/522)
+
 ## [1.17.2](https://github.com/hilleer/vscode-yaml-plus-json/compare/v1.17.1...v1.17.2) (2026-06-27)
 
 
