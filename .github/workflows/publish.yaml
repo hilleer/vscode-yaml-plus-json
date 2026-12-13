@@ -35,7 +35,7 @@ jobs:
           node-version: 26
       - run: npm ci
       - name: Publish to Open VSX Registry
-        uses: HaaLeo/publish-vscode-extension@v2.1.0
+        uses: HaaLeo/publish-vscode-extension@v2.2.0
         with:
           pat: ${{ secrets.OPEN_VSX_TOKEN }}
           skipDuplicate: ${{ github.event_name == 'release' || inputs['skip-duplicate'] }}
@@ -51,7 +51,7 @@ jobs:
           node-version: 26
       - run: npm ci
       - name: Publish to Visual Studio Marketplace
-        uses: HaaLeo/publish-vscode-extension@v2.1.0
+        uses: HaaLeo/publish-vscode-extension@v2.2.0
         with:
           pat: ${{ secrets.VS_MARKETPLACE_TOKEN }}
           registryUrl: https://marketplace.visualstudio.com
