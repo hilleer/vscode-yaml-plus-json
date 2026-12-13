@@ -5,7 +5,7 @@
 	"version": "1.17.2",
 	"publisher": "hilleer",
 	"engines": {
-		"vscode": "1.125.0",
+		"vscode": "1.150.0",
 		"node": ">=20"
 	},
 	"icon": "logo/logo.png",
@@ -201,13 +201,43 @@
 						},
 						"properties": {
 							"convertOnRename": {
-								"type": "boolean",
-								"description": "Convert YAML/JSON files on rename",
+								"type": [
+									"boolean",
+									"string"
+								],
+								"description": "Convert YAML/JSON files on rename. Use true for both directions, false to disable, or \"yamlToJson\" / \"jsonToYaml\" to only convert in one direction.",
+								"enum": [
+									true,
+									false,
+									"yamlToJson",
+									"jsonToYaml"
+								],
+								"enumDescriptions": [
+									"Convert in both directions",
+									"Disabled",
+									"Only convert YAML to JSON",
+									"Only convert JSON to YAML"
+								],
 								"default": true
 							},
 							"convertOnSave": {
-								"type": "boolean",
-								"description": "Automatically convert YAML/JSON files to their counterpart on save. The original file is always kept.",
+								"type": [
+									"boolean",
+									"string"
+								],
+								"description": "Automatically convert YAML/JSON files to their counterpart on save. The original file is always kept. Use true for both directions, false to disable, or \"yamlToJson\" / \"jsonToYaml\" to only convert in one direction.",
+								"enum": [
+									true,
+									false,
+									"yamlToJson",
+									"jsonToYaml"
+								],
+								"enumDescriptions": [
+									"Convert in both directions",
+									"Disabled",
+									"Only convert YAML to JSON",
+									"Only convert JSON to YAML"
+								],
 								"default": false
 							},
 							"yamlSchema": {
@@ -329,7 +359,7 @@
 		"@types/mocha": "10.0.10",
 		"@types/node": "26.2.0",
 		"@types/sinon": "22.0.0",
-		"@types/vscode": "1.125.0",
+		"@types/vscode": "1.150.0",
 		"@types/yaml": "1.9.7",
 		"@typescript-eslint/eslint-plugin": "8.67.0",
 		"@typescript-eslint/parser": "8.67.0",

@@ -4,7 +4,7 @@ import { Uri } from 'vscode';
 import type { TextDocument, FileRenameEvent } from 'vscode';
 
 import { onFileRename } from '../../onFileRename';
-import { ConfigId, Configs } from '../../config';
+import { AutoConvertConfig, ConfigId, Configs } from '../../config';
 import { WorkspaceConfigurationMock, createMockVscode, createMockDocument } from '../testUtil';
 import { contextProvider } from '../../contextProvider';
 
@@ -74,6 +74,158 @@ suite('onFileRename', () => {
       const event = createRenameEvent('/fake/file.json', '/fake/file.yaml');
 
       mockOpenTextDocument.resolves(createMockDocument({ text: JSON_CONTENT, languageId: 'yaml' }));
+
+      await onFileRename(event);
+
+      assert.strictEqual(mockOpenTextDocument.callCount, 0);
+    });
+  });
+
+  suite('one-way conversion', () => {
+    test('converts yaml and yml to json and jsonc when set to yamlToJson', async () => {
+      withConfig({ [ConfigId.ConvertOnRename]: 'yamlToJson' });
+      const event = {
+        files: [
+          { oldUri: Uri.file('/fake/file1.yaml'), newUri: Uri.file('/fake/file1.json') },
+          { oldUri: Uri.file('/fake/file2.yml'), newUri: Uri.file('/fake/file2.json') },
+          { oldUri: Uri.file('/fake/file3.yaml'), newUri: Uri.file('/fake/file3.jsonc') },
+        ],
+      } as FileRenameEvent;
+
+      mockOpenTextDocument
+        .onCall(0)
+        .resolves(createMockDocument({ text: YAML_CONTENT, languageId: 'json' }))
+        .onCall(1)
+        .resolves(createMockDocument({ text: YAML_CONTENT, languageId: 'json' }))
+        .onCall(2)
+        .resolves(createMockDocument({ text: YAML_CONTENT, languageId: 'jsonc' }));
+
+      await onFileRename(event);
+
+      assert.strictEqual(mockOpenTextDocument.callCount, 3);
+      assert.strictEqual(mockApplyEdit.callCount, 3);
+    });
+
+    test('does not convert json or jsonc to yaml or yml when set to yamlToJson', async () => {
+      withConfig({ [ConfigId.ConvertOnRename]: 'yamlToJson' });
+      const event = {
+        files: [
+          { oldUri: Uri.file('/fake/file1.json'), newUri: Uri.file('/fake/file1.yaml') },
+          { oldUri: Uri.file('/fake/file2.json'), newUri: Uri.file('/fake/file2.yml') },
+          { oldUri: Uri.file('/fake/file3.jsonc'), newUri: Uri.file('/fake/file3.yaml') },
+        ],
+      } as FileRenameEvent;
+
+      mockOpenTextDocument.resolves(createMockDocument({ text: JSON_CONTENT, languageId: 'yaml' }));
+
+      await onFileRename(event);
+
+      assert.strictEqual(mockOpenTextDocument.callCount, 0);
+    });
+
+    test('converts json and jsonc to yaml and yml when set to jsonToYaml', async () => {
+      withConfig({ [ConfigId.ConvertOnRename]: 'jsonToYaml' });
+      const event = {
+        files: [
+          { oldUri: Uri.file('/fake/file1.json'), newUri: Uri.file('/fake/file1.yaml') },
+          { oldUri: Uri.file('/fake/file2.json'), newUri: Uri.file('/fake/file2.yml') },
+          { oldUri: Uri.file('/fake/file3.jsonc'), newUri: Uri.file('/fake/file3.yaml') },
+        ],
+      } as FileRenameEvent;
+
+      mockOpenTextDocument.resolves(createMockDocument({ text: JSON_CONTENT, languageId: 'yaml' }));
+
+      await onFileRename(event);
+
+      assert.strictEqual(mockOpenTextDocument.callCount, 3);
+      assert.strictEqual(mockApplyEdit.callCount, 3);
+    });
+
+    test('does not convert yaml or yml to json or jsonc when set to jsonToYaml', async () => {
+      withConfig({ [ConfigId.ConvertOnRename]: 'jsonToYaml' });
+      const event = {
+        files: [
+          { oldUri: Uri.file('/fake/file1.yaml'), newUri: Uri.file('/fake/file1.json') },
+          { oldUri: Uri.file('/fake/file2.yml'), newUri: Uri.file('/fake/file2.json') },
+          { oldUri: Uri.file('/fake/file3.yaml'), newUri: Uri.file('/fake/file3.jsonc') },
+        ],
+      } as FileRenameEvent;
+
+      mockOpenTextDocument.resolves(createMockDocument({ text: YAML_CONTENT, languageId: 'json' }));
+
+      await onFileRename(event);
+
+      assert.strictEqual(mockOpenTextDocument.callCount, 0);
+    });
+
+    test('filters mixed-direction batch rename to yaml -> json only when set to yamlToJson', async () => {
+      withConfig({ [ConfigId.ConvertOnRename]: 'yamlToJson' });
+      const event = {
+        files: [
+          { oldUri: Uri.file('/fake/file1.yaml'), newUri: Uri.file('/fake/file1.json') },
+          { oldUri: Uri.file('/fake/file2.json'), newUri: Uri.file('/fake/file2.yaml') },
+        ],
+      } as FileRenameEvent;
+
+      mockOpenTextDocument.resolves(createMockDocument({ text: YAML_CONTENT, languageId: 'json' }));
+
+      await onFileRename(event);
+
+      assert.strictEqual(mockOpenTextDocument.callCount, 1);
+      assert.strictEqual(mockApplyEdit.callCount, 1);
+      const [openedUri] = mockOpenTextDocument.firstCall.args as [Uri];
+      assert.strictEqual(openedUri.path, '/fake/file1.json');
+    });
+
+    test('filters mixed-direction batch rename to json -> yaml only when set to jsonToYaml', async () => {
+      withConfig({ [ConfigId.ConvertOnRename]: 'jsonToYaml' });
+      const event = {
+        files: [
+          { oldUri: Uri.file('/fake/file1.yaml'), newUri: Uri.file('/fake/file1.json') },
+          { oldUri: Uri.file('/fake/file2.json'), newUri: Uri.file('/fake/file2.yaml') },
+        ],
+      } as FileRenameEvent;
+
+      mockOpenTextDocument.resolves(createMockDocument({ text: JSON_CONTENT, languageId: 'yaml' }));
+
+      await onFileRename(event);
+
+      assert.strictEqual(mockOpenTextDocument.callCount, 1);
+      assert.strictEqual(mockApplyEdit.callCount, 1);
+      const [openedUri] = mockOpenTextDocument.firstCall.args as [Uri];
+      assert.strictEqual(openedUri.path, '/fake/file2.yaml');
+    });
+
+    test('follows convertOnRename independently of convertOnSave', async () => {
+      withConfig({
+        [ConfigId.ConvertOnRename]: 'yamlToJson',
+        [ConfigId.ConvertOnSave]: 'jsonToYaml',
+      });
+      const event = {
+        files: [
+          { oldUri: Uri.file('/fake/file1.yaml'), newUri: Uri.file('/fake/file1.json') },
+          { oldUri: Uri.file('/fake/file2.json'), newUri: Uri.file('/fake/file2.yaml') },
+        ],
+      } as FileRenameEvent;
+
+      mockOpenTextDocument.resolves(createMockDocument({ text: YAML_CONTENT, languageId: 'json' }));
+
+      await onFileRename(event);
+
+      assert.strictEqual(mockOpenTextDocument.callCount, 1);
+      assert.strictEqual(mockApplyEdit.callCount, 1);
+      const [openedUri] = mockOpenTextDocument.firstCall.args as [Uri];
+      assert.strictEqual(openedUri.path, '/fake/file1.json');
+    });
+
+    test('does nothing for both directions when set to an unrecognized string', async () => {
+      withConfig({ [ConfigId.ConvertOnRename]: 'invalid' as AutoConvertConfig });
+      const event = {
+        files: [
+          { oldUri: Uri.file('/fake/file1.yaml'), newUri: Uri.file('/fake/file1.json') },
+          { oldUri: Uri.file('/fake/file2.json'), newUri: Uri.file('/fake/file2.yaml') },
+        ],
+      } as FileRenameEvent;
 
       await onFileRename(event);
 

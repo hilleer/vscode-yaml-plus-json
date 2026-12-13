@@ -10,16 +10,11 @@ import {
   showError,
   stripJsoncComments,
 } from './helpers';
-import { ConfigId, Configs, getConfig } from './config';
+import { ConfigId, Configs, ConversionDirection, getConfig, isAutoConvertEnabled } from './config';
 
 export async function onFileSave(document: TextDocument): Promise<void> {
   const vscode = contextProvider.vscode;
-  const shouldConvertOnSave = getConfig<boolean>(ConfigId.ConvertOnSave);
   const fs = vscode.workspace.fs;
-
-  if (!shouldConvertOnSave) {
-    return;
-  }
 
   const filePath = document.uri.fsPath;
   const fileExtension = path.extname(filePath);
@@ -29,6 +24,11 @@ export async function onFileSave(document: TextDocument): Promise<void> {
 
   if (!isYaml && !isJson) {
     return; // saved non yaml/json/jsonc file - do nothing
+  }
+
+  const direction = isYaml ? ConversionDirection.YamlToJson : ConversionDirection.JsonToYaml;
+  if (!isAutoConvertEnabled(ConfigId.ConvertOnSave, direction)) {
+    return;
   }
 
   const preserveComments = getConfig<boolean>(ConfigId.PreserveComments) ?? true;

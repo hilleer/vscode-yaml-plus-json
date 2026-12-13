@@ -1,7 +1,7 @@
 import type { FileRenameEvent, TextDocument } from 'vscode';
 
 import { contextProvider } from './contextProvider';
-import { ConfigId, getConfig } from './config';
+import { AutoConvertConfig, ConfigId, ConversionDirection, getConfig, isDirectionEnabled } from './config';
 import {
   showError,
   getJsonFromYaml,
@@ -13,9 +13,9 @@ import {
 
 export async function onFileRename(event: FileRenameEvent): Promise<void> {
   const vscode = contextProvider.vscode;
-  const shouldConvertOnRename = getConfig<boolean>(ConfigId.ConvertOnRename);
+  const convertOnRename = getConfig<AutoConvertConfig>(ConfigId.ConvertOnRename);
 
-  if (!shouldConvertOnRename) {
+  if (!convertOnRename) {
     return;
   }
 
@@ -27,10 +27,12 @@ export async function onFileRename(event: FileRenameEvent): Promise<void> {
 
     const shouldConvertJson =
       (oldPath.endsWith('.json') || oldPath.endsWith('.jsonc')) &&
-      (newPath.endsWith('.yaml') || newPath.endsWith('.yml'));
+      (newPath.endsWith('.yaml') || newPath.endsWith('.yml')) &&
+      isDirectionEnabled(convertOnRename, ConversionDirection.JsonToYaml);
     const shouldConvertYaml =
       (oldPath.endsWith('.yaml') || oldPath.endsWith('.yml')) &&
-      (newPath.endsWith('.json') || newPath.endsWith('.jsonc'));
+      (newPath.endsWith('.json') || newPath.endsWith('.jsonc')) &&
+      isDirectionEnabled(convertOnRename, ConversionDirection.YamlToJson);
 
     if (!shouldConvertJson && !shouldConvertYaml) {
       continue;

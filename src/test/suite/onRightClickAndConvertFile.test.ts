@@ -448,4 +448,48 @@ suite('onRightClickAndConvertFile', () => {
       assert.ok(writtenUri.fsPath.endsWith('.json'), 'written file should use configured .json extension');
     });
   });
+
+  suite('unaffected by auto-convert direction configs', () => {
+    test('still converts json to yaml manually when auto-convert is restricted to yamlToJson', async () => {
+      withConfig({
+        [ConfigId.ConvertOnSave]: 'yamlToJson',
+        [ConfigId.ConvertOnRename]: 'yamlToJson',
+      });
+      const uri = Uri.file('/fake/file.json');
+
+      mockFs.readFile.callsFake((u: Uri) => {
+        if (u.fsPath.endsWith('.yaml') || u.fsPath.endsWith('.yml')) {
+          return Promise.reject(FileSystemError.FileNotFound());
+        }
+        return Promise.resolve(Buffer.from(JSON_CONTENT));
+      });
+
+      await onRightClickAndConvertJsonFile(uri);
+
+      assert.strictEqual(mockFs.writeFile.callCount, 1);
+      const [writtenUri] = mockFs.writeFile.firstCall.args as [Uri, Uint8Array];
+      assert.ok(writtenUri.fsPath.endsWith('.yaml'), 'written file should have .yaml extension');
+    });
+
+    test('still converts yaml to json manually when auto-convert is restricted to jsonToYaml', async () => {
+      withConfig({
+        [ConfigId.ConvertOnSave]: 'jsonToYaml',
+        [ConfigId.ConvertOnRename]: 'jsonToYaml',
+      });
+      const uri = Uri.file('/fake/file.yaml');
+
+      mockFs.readFile.callsFake((u: Uri) => {
+        if (u.fsPath.endsWith('.json') || u.fsPath.endsWith('.jsonc')) {
+          return Promise.reject(FileSystemError.FileNotFound());
+        }
+        return Promise.resolve(Buffer.from(YAML_CONTENT));
+      });
+
+      await onRightClickAndConvertYamlFile(uri);
+
+      assert.strictEqual(mockFs.writeFile.callCount, 1);
+      const [writtenUri] = mockFs.writeFile.firstCall.args as [Uri, Uint8Array];
+      assert.ok(writtenUri.fsPath.endsWith('.json'), 'written file should have .json extension');
+    });
+  });
 });

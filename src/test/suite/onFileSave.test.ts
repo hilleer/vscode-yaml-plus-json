@@ -3,7 +3,7 @@ import * as Sinon from 'sinon';
 import { Uri } from 'vscode';
 
 import { onFileSave } from '../../onFileSave';
-import { ConfigId, Configs } from '../../config';
+import { AutoConvertConfig, ConfigId, Configs } from '../../config';
 import { WorkspaceConfigurationMock, createMockVscode, MockFs, createMockFs, createMockDocument } from '../testUtil';
 import { contextProvider } from '../../contextProvider';
 
@@ -118,6 +118,142 @@ suite('onFileSave', () => {
       assert.strictEqual(mockFs.writeFile.callCount, 1);
       const [writtenUri] = mockFs.writeFile.firstCall.args as [Uri, Uint8Array];
       assert.ok(!writtenUri.fsPath.endsWith('.json'), 'original .json file should not be written/deleted');
+    });
+  });
+
+  suite('one-way conversion', () => {
+    test('converts yaml to json when set to yamlToJson', async () => {
+      withConfig({ [ConfigId.ConvertOnSave]: 'yamlToJson' });
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.yaml', text: YAML_CONTENT }));
+
+      assert.strictEqual(mockFs.writeFile.callCount, 1);
+      const [writtenUri] = mockFs.writeFile.firstCall.args as [Uri, Uint8Array];
+      assert.ok(writtenUri.fsPath.endsWith('.json'), 'written file should have .json extension');
+    });
+
+    test('converts .yml to .json when set to yamlToJson', async () => {
+      withConfig({ [ConfigId.ConvertOnSave]: 'yamlToJson' });
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.yml', text: YAML_CONTENT }));
+
+      assert.strictEqual(mockFs.writeFile.callCount, 1);
+      const [writtenUri] = mockFs.writeFile.firstCall.args as [Uri, Uint8Array];
+      assert.ok(writtenUri.fsPath.endsWith('.json'), 'written file should have .json extension');
+    });
+
+    test('converts .yaml to .jsonc when fileExtensions.json is .jsonc and set to yamlToJson', async () => {
+      withConfig({
+        [ConfigId.ConvertOnSave]: 'yamlToJson',
+        [ConfigId.FileExtensionsJson]: '.jsonc',
+      });
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.yaml', text: YAML_CONTENT }));
+
+      assert.strictEqual(mockFs.writeFile.callCount, 1);
+      const [writtenUri] = mockFs.writeFile.firstCall.args as [Uri, Uint8Array];
+      assert.ok(writtenUri.fsPath.endsWith('.jsonc'), 'written file should have .jsonc extension');
+    });
+
+    test('does not convert json or jsonc to yaml when set to yamlToJson', async () => {
+      withConfig({ [ConfigId.ConvertOnSave]: 'yamlToJson' });
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.json', text: JSON_CONTENT }));
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.jsonc', text: JSON_CONTENT }));
+
+      assert.strictEqual(mockFs.writeFile.callCount, 0);
+    });
+
+    test('converts json to yaml when set to jsonToYaml', async () => {
+      withConfig({ [ConfigId.ConvertOnSave]: 'jsonToYaml' });
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.json', text: JSON_CONTENT }));
+
+      assert.strictEqual(mockFs.writeFile.callCount, 1);
+      const [writtenUri] = mockFs.writeFile.firstCall.args as [Uri, Uint8Array];
+      assert.ok(writtenUri.fsPath.endsWith('.yaml'), 'written file should have .yaml extension');
+    });
+
+    test('converts .jsonc to .yaml when set to jsonToYaml', async () => {
+      withConfig({ [ConfigId.ConvertOnSave]: 'jsonToYaml' });
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.jsonc', text: JSON_CONTENT }));
+
+      assert.strictEqual(mockFs.writeFile.callCount, 1);
+      const [writtenUri] = mockFs.writeFile.firstCall.args as [Uri, Uint8Array];
+      assert.ok(writtenUri.fsPath.endsWith('.yaml'), 'written file should have .yaml extension');
+    });
+
+    test('converts .json to .yml when fileExtensions.yaml is .yml and set to jsonToYaml', async () => {
+      withConfig({
+        [ConfigId.ConvertOnSave]: 'jsonToYaml',
+        [ConfigId.FileExtensionsYaml]: '.yml',
+      });
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.json', text: JSON_CONTENT }));
+
+      assert.strictEqual(mockFs.writeFile.callCount, 1);
+      const [writtenUri] = mockFs.writeFile.firstCall.args as [Uri, Uint8Array];
+      assert.ok(writtenUri.fsPath.endsWith('.yml'), 'written file should have .yml extension');
+    });
+
+    test('does not convert yaml or yml to json when set to jsonToYaml', async () => {
+      withConfig({ [ConfigId.ConvertOnSave]: 'jsonToYaml' });
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.yaml', text: YAML_CONTENT }));
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.yml', text: YAML_CONTENT }));
+
+      assert.strictEqual(mockFs.writeFile.callCount, 0);
+    });
+
+    test('follows convertOnSave independently of convertOnRename', async () => {
+      withConfig({
+        [ConfigId.ConvertOnSave]: 'yamlToJson',
+        [ConfigId.ConvertOnRename]: 'jsonToYaml',
+      });
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.yaml', text: YAML_CONTENT }));
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.json', text: JSON_CONTENT }));
+
+      assert.strictEqual(mockFs.writeFile.callCount, 1);
+      const [writtenUri] = mockFs.writeFile.firstCall.args as [Uri, Uint8Array];
+      assert.ok(writtenUri.fsPath.endsWith('.json'), 'written file should have .json extension');
+
+      configMock?.restore();
+      withConfig({
+        [ConfigId.ConvertOnSave]: 'yamlToJson',
+        [ConfigId.ConvertOnRename]: false,
+      });
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.yaml', text: YAML_CONTENT }));
+      assert.strictEqual(mockFs.writeFile.callCount, 2);
+    });
+
+    test('interacts with overwriteExistentFiles only for the allowed direction', async () => {
+      mockFs.readFile.resolves(Buffer.from('existing content'));
+      withConfig({
+        [ConfigId.ConvertOnSave]: 'yamlToJson',
+        [ConfigId.OverwriteExistentFiles]: 'always',
+      });
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.json', text: JSON_CONTENT }));
+      assert.strictEqual(mockFs.readFile.callCount, 0);
+      assert.strictEqual(mockFs.writeFile.callCount, 0);
+      assert.strictEqual(showInformationMessageStub.callCount, 0);
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.yaml', text: YAML_CONTENT }));
+      assert.strictEqual(mockFs.readFile.callCount, 1);
+      assert.strictEqual(mockFs.writeFile.callCount, 1);
+      assert.strictEqual(showInformationMessageStub.callCount, 0);
+    });
+
+    test('does nothing for both directions when set to an unrecognized string', async () => {
+      withConfig({ [ConfigId.ConvertOnSave]: 'invalid' as AutoConvertConfig });
+
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.yaml', text: YAML_CONTENT }));
+      await onFileSave(createMockDocument({ fsPath: '/fake/file.json', text: JSON_CONTENT }));
+
+      assert.strictEqual(mockFs.writeFile.callCount, 0);
     });
   });
 
