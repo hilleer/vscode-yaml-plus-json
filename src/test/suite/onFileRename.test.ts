@@ -174,7 +174,7 @@ suite('onFileRename', () => {
       assert.strictEqual(mockOpenTextDocument.callCount, 1);
       assert.strictEqual(mockApplyEdit.callCount, 1);
       const [openedUri] = mockOpenTextDocument.firstCall.args as [Uri];
-      assert.strictEqual(openedUri.fsPath, '/fake/file1.json');
+      assert.strictEqual(openedUri.path, '/fake/file1.json');
     });
 
     test('filters mixed-direction batch rename to json -> yaml only when set to jsonToYaml', async () => {
@@ -193,7 +193,7 @@ suite('onFileRename', () => {
       assert.strictEqual(mockOpenTextDocument.callCount, 1);
       assert.strictEqual(mockApplyEdit.callCount, 1);
       const [openedUri] = mockOpenTextDocument.firstCall.args as [Uri];
-      assert.strictEqual(openedUri.fsPath, '/fake/file2.yaml');
+      assert.strictEqual(openedUri.path, '/fake/file2.yaml');
     });
 
     test('follows convertOnRename independently of convertOnSave', async () => {
@@ -215,7 +215,7 @@ suite('onFileRename', () => {
       assert.strictEqual(mockOpenTextDocument.callCount, 1);
       assert.strictEqual(mockApplyEdit.callCount, 1);
       const [openedUri] = mockOpenTextDocument.firstCall.args as [Uri];
-      assert.strictEqual(openedUri.fsPath, '/fake/file1.json');
+      assert.strictEqual(openedUri.path, '/fake/file1.json');
     });
 
     test('does nothing for both directions when set to an unrecognized string', async () => {
