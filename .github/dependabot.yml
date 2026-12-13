@@ -3,10 +3,14 @@ updates:
   - package-ecosystem: npm # See documentation for possible values
     directory: '/' # Location of package manifests
     schedule:
-      interval: 'weekly'
+      interval: 'monthly'
     labels:
       - 'dependencies'
       - 'npm'
+    commit-message:
+      prefix: 'fix'
+      prefix-development: 'chore'
+      include: 'scope'
     groups:
       prod-updates:
         dependency-type: production
@@ -27,7 +31,8 @@ updates:
     schedule:
       interval: 'weekly'
     commit-message:
-      prefix: 'github-actions (deps)'
+      prefix: 'ci'
+      include: 'scope'
     groups:
       patch-minor-updates:
         update-types:

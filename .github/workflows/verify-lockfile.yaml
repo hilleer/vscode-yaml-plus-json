@@ -1,0 +1,29 @@
+name: verify workflow lockfile
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+    branches: ['main']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: >-
+      !startsWith(github.head_ref, 'release-please--') &&
+      !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(main): release'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install gh-actions-lock
+        run: gh extension install github/gh-actions-lock --pin v0.5.1
+      - name: Verify workflow lockfile
+        run: gh actions-lock --verify
