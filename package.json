@@ -5,7 +5,7 @@
 	"version": "1.18.0",
 	"publisher": "hilleer",
 	"engines": {
-		"vscode": "1.150.0",
+		"vscode": "^1.109.0",
 		"node": ">=22"
 	},
 	"icon": "logo/logo.png",
@@ -359,7 +359,7 @@
 		"@types/mocha": "10.0.10",
 		"@types/node": "26.2.0",
 		"@types/sinon": "22.0.0",
-		"@types/vscode": "1.150.0",
+		"@types/vscode": "1.109.0",
 		"@types/yaml": "1.9.7",
 		"@typescript-eslint/eslint-plugin": "8.67.0",
 		"@typescript-eslint/parser": "8.67.0",

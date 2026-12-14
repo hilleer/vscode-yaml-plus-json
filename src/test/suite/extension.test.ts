@@ -1,14 +1,17 @@
-// import * as assert from 'assert';
-
-// You can import and use all API from the 'vscode' module
-// as well as import your extension to test it
-// import * as vscode from 'vscode';
-// import * as myExtension from '../extension';
+import * as assert from 'assert';
+import * as fs from 'fs';
+import * as path from 'path';
 
 suite('Extension Test Suite', () => {
-  // vscode.window.showInformationMessage('Start all tests.');
-  // test('Sample test', () => {
-  // 	assert.equal(-1, [1, 2, 3].indexOf(5));
-  // 	assert.equal(-1, [1, 2, 3].indexOf(0));
-  // });
+  test('engines.vscode uses a non-exact version range', () => {
+    const packageJsonPath = path.resolve(__dirname, '../../../package.json');
+    const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')) as {
+      engines?: { vscode?: string };
+    };
+    const vscodeEngine = packageJson.engines?.vscode;
+
+    assert.strictEqual(typeof vscodeEngine, 'string');
+    assert.ok(vscodeEngine && vscodeEngine.length > 0, 'engines.vscode should not be empty');
+    assert.match(vscodeEngine, /^(\*|\^|>=)/, `engines.vscode (${vscodeEngine}) must not lock to an exact version`);
+  });
 });

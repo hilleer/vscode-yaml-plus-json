@@ -23,6 +23,8 @@ updates:
           - 'major'
           - 'minor'
           - 'patch'
+    ignore:
+      - dependency-name: '@types/vscode'
   - package-ecosystem: 'github-actions'
     directory: '.github/workflows' # Location of workflow files
     labels:
