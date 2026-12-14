@@ -1,5 +1,12 @@
 # Change Log
 
+## [1.18.1](https://github.com/hilleer/vscode-yaml-plus-json/compare/v1.18.0...v1.18.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* use caret range for engines.vscode ([#551](https://github.com/hilleer/vscode-yaml-plus-json/issues/551)) ([e4775d2](https://github.com/hilleer/vscode-yaml-plus-json/commit/e4775d23127a4baa4e17456b01287081eece3548))
+
 ## [1.18.0](https://github.com/hilleer/vscode-yaml-plus-json/compare/v1.17.2...v1.18.0) (2026-12-13)
 
 
