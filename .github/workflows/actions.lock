@@ -14,7 +14,7 @@ workflows:
         - 'actions/setup-node@v7.2.0'
         - 'haaleo/publish-vscode-extension@v2.2.0'
     '.github/workflows/release-please.yaml':
-        - 'googleapis/release-please-action@v5.0.3'
+        - 'googleapis/release-please-action@v5.0.4'
     '.github/workflows/verify-lockfile.yaml':
         - 'actions/checkout@v7.0.1'
 dependencies:
@@ -33,9 +33,9 @@ dependencies:
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
-    'googleapis/release-please-action@v5.0.3':
-        ref: 'v5.0.3'
-        commit: 'sha1-551209b7dd10cb61b2fbcdce28aa097d1e689759'
+    'googleapis/release-please-action@v5.0.4':
+        ref: 'v5.0.4'
+        commit: 'sha1-27f1e904f8f8f51ba798e71484ab92895a74d0dc'
         owner_id: 16785467
         repo_id: 262236530
     'haaleo/publish-vscode-extension@v2.2.0':
